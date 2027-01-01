@@ -266,22 +266,25 @@ async function handleProxy(request, url, env) {
 
   let res = null;
   let via = 'raw';
+  let rawError = '';
   try {
     res = await rawRequest(payload.url, method, headers, body);
     if (!res || !res.status) throw new Error('raw_empty');
   } catch (e) {
+    rawError = String(e && e.message || e || 'raw_failed');
     // Some networks/ports are not available for raw sockets: fall back to fetch().
     try {
       res = await fetchFallback(payload.url, method, headers, body);
       via = 'fetch';
     } catch (e2) {
-      return json({ ok: false, error: String(e2 && e2.message || e2 || 'fetch_failed'), rawError: String(e && e.message || e) }, 502);
+      return json({ ok: false, error: String(e2 && e2.message || e2 || 'fetch_failed'), rawError }, 502);
     }
   }
 
   return json({
     ok: true,
     via,
+    rawError: rawError || undefined,
     status: res.status,
     headers: res.headers,
     setCookie: res.setCookie,
