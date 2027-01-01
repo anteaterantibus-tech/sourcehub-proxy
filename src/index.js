@@ -109,6 +109,20 @@ function decodeChunked(bytes) {
   return concatBytes(parts);
 }
 
+async function decodeResponseBody(bytes, encoding) {
+  const enc = String(encoding || '').toLowerCase().replace(/\s+/g, '');
+  if (!bytes.length || !enc || enc === 'identity') return bytes;
+  const format = enc === 'x-gzip' ? 'gzip' : enc;
+  if (format !== 'gzip' && format !== 'deflate') return bytes;
+  try {
+    const ds = new DecompressionStream(format);
+    const stream = new Response(bytes).body.pipeThrough(ds);
+    return new Uint8Array(await new Response(stream).arrayBuffer());
+  } catch (e) {
+    return bytes;
+  }
+}
+
 function parseRawHeaders(headerText) {
   const lines = headerText.split('\r\n');
   const statusLine = lines.shift() || '';
@@ -198,6 +212,9 @@ async function rawHttpOnce(urlObj, method, headers, body) {
   let bodyBytesOut = all.subarray(headerEnd + 4);
   if (/chunked/i.test(parsed.headers['transfer-encoding'] || '')) {
     bodyBytesOut = decodeChunked(bodyBytesOut);
+  }
+  if (parsed.headers['content-encoding']) {
+    bodyBytesOut = await decodeResponseBody(bodyBytesOut, parsed.headers['content-encoding']);
   }
   const text = bytesToStr(bodyBytesOut);
   return { status: parsed.status, headers: parsed.headers, setCookie: parsed.setCookie, body: text };
