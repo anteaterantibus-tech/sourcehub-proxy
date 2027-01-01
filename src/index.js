@@ -184,15 +184,12 @@ async function rawHttpOnce(urlObj, method, headers, body) {
   head += '\r\n';
   const headBytes = enc.encode(head);
 
-  const socket = connect({ hostname, port }, { secureTransport: isHttps ? 'on' : 'off' });
+  const socket = connect({ hostname, port }, { secureTransport: isHttps ? 'on' : 'off', allowHalfOpen: true });
   const writer = socket.writable.getWriter();
-  try {
-    await writer.write(bodyBytes ? concatBytes([headBytes, bodyBytes]) : headBytes);
-  } finally {
-    try { await writer.close(); } catch (e) {}
-  }
+  await writer.write(bodyBytes ? concatBytes([headBytes, bodyBytes]) : headBytes);
 
   const all = await readSocketAll(socket, RAW_TIMEOUT);
+  try { await writer.close(); } catch (e) {}
   try { await socket.close(); } catch (e) {}
   const headerEnd = findHeaderEnd(all);
   if (headerEnd < 0) throw new Error('raw_bad_response');
