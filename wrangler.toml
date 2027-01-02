@@ -1,3 +1,7 @@
 name = "sourcehub-proxy"
 main = "src/index.js"
 compatibility_date = "2026-01-01"
+
+[[kv_namespaces]]
+binding = "SOURCEHUB_SYNC"
+id = "9921450094a74a8384040b9ed0a55fe3"
